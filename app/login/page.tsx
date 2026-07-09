@@ -6,7 +6,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md space-y-8 animate-slide-up">
         <div className="text-center">
           <img
-            src="https://hanubees.com/logo.png"
+            src="/logo.png"
             alt="HanuBees"
             className="mx-auto mb-5"
             width="56"

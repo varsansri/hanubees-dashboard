@@ -5,7 +5,7 @@ export default function Home() {
     <main className="flex min-h-full flex-col items-center justify-center px-4 py-12">
       <div className="max-w-2xl w-full text-center space-y-8 animate-fade-in">
         <img
-          src="https://hanubees.com/logo.png"
+          src="/logo.png"
           alt="HanuBees"
           className="mx-auto"
           width="64"

@@ -71,7 +71,7 @@ export function UserDashboard({ profile, keys, logs }: { profile: Profile; keys:
       {/* Header */}
       <div className="flex items-center justify-between mb-10 animate-fade-in">
         <div className="flex items-center gap-3">
-          <img src="https://hanubees.com/logo.png" alt="HanuBees" width="36" height="36" style={{ borderRadius: 8 }} />
+          <img src="/logo.png" alt="HanuBees" width="36" height="36" style={{ borderRadius: 8 }} />
           <div>
             <h1 className="text-2xl font-extrabold text-[#f5f5f5]" style={{ letterSpacing: "-0.03em" }}>Dashboard</h1>
             <p className="text-sm text-[#666] mt-0.5">Manage your API keys and view usage</p>
