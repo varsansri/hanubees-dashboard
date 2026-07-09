@@ -8,7 +8,6 @@ function hashKey(key: string) {
 
 export async function GET(request: Request) {
   const supabase = createServiceClient()
-  const now = new Date().toISOString()
 
   const { data, error } = await supabase
     .from("announcements")
