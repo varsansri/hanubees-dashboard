@@ -230,16 +230,25 @@ export async function deleteAnnouncement(id: string) {
 
 export async function getAllApiKeys() {
   const svc = createServiceClient()
-  const { data, error } = await svc
+  const { data: keys, error } = await svc
     .from("api_keys")
-    .select("id, name, key_prefix, user_id, is_revoked, profiles!inner(email)")
+    .select("id, name, key_prefix, user_id, is_revoked")
     .eq("is_revoked", false)
     .order("created_at", { ascending: false })
   if (error) throw error
-  return data.map((k: any) => ({
+
+  const userIds = [...new Set((keys || []).map((k: any) => k.user_id))]
+  const { data: profiles } = await svc
+    .from("profiles")
+    .select("id, email")
+    .in("id", userIds)
+
+  const emailMap = new Map((profiles || []).map((p: any) => [p.id, p.email]))
+
+  return (keys || []).map((k: any) => ({
     id: k.id,
     name: k.name,
     prefix: k.key_prefix,
-    email: k.profiles?.email || "unknown",
+    email: emailMap.get(k.user_id) || "unknown",
   }))
 }
