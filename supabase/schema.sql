@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS public.announcements (
   display_mode TEXT NOT NULL DEFAULT 'popup' CHECK (display_mode IN ('popup', 'banner', 'persistent_banner')),
   duration INT NOT NULL DEFAULT 4,
   frequency TEXT NOT NULL DEFAULT 'once' CHECK (frequency IN ('once', 'per_session', 'always')),
+  target_api_key_ids JSONB,
   is_active BOOLEAN NOT NULL DEFAULT false,
   starts_at TIMESTAMPTZ,
   expires_at TIMESTAMPTZ,

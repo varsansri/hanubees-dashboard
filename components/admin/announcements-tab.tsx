@@ -17,15 +17,18 @@ type Announcement = {
   is_active: boolean
   starts_at: string | null
   expires_at: string | null
+  target_api_key_ids: string[] | null
   created_at: string
 }
+
+type KeyOption = { id: string; name: string; prefix: string; email: string }
 
 const TYPE_LABELS: Record<string, string> = { info: "Info", warning: "Warning", critical: "Critical" }
 const TYPE_COLORS: Record<string, string> = { info: "#f7e96c", warning: "#f97316", critical: "#ef4444" }
 const MODE_LABELS: Record<string, string> = { popup: "Popup (center)", banner: "Banner (auto-hide)", persistent_banner: "Persistent Bar" }
 const FREQ_LABELS: Record<string, string> = { once: "Once ever", per_session: "Per session", always: "Every startup" }
 
-export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
+export function AnnouncementsTab({ initial, allKeys }: { initial: Announcement[]; allKeys: KeyOption[] }) {
   const router = useRouter()
   const [announcements, setAnnouncements] = useState<Announcement[]>(initial)
   const [showForm, setShowForm] = useState(false)
@@ -42,10 +45,12 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
     is_active: false,
     starts_at: "",
     expires_at: "",
+    targetAllUsers: true,
+    selectedKeyIds: [] as string[],
   })
 
   function resetForm() {
-    setForm({ title: "", message: "", type: "info", display_mode: "popup", duration: 4, frequency: "once", is_active: false, starts_at: "", expires_at: "" })
+    setForm({ title: "", message: "", type: "info", display_mode: "popup", duration: 4, frequency: "once", is_active: false, starts_at: "", expires_at: "", targetAllUsers: true, selectedKeyIds: [] })
     setEditing(null)
     setShowForm(false)
   }
@@ -61,6 +66,8 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
       is_active: a.is_active,
       starts_at: a.starts_at || "",
       expires_at: a.expires_at || "",
+      targetAllUsers: !a.target_api_key_ids || a.target_api_key_ids.length === 0,
+      selectedKeyIds: a.target_api_key_ids || [],
     })
     setEditing(a)
     setShowForm(true)
@@ -80,6 +87,7 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
         is_active: form.is_active,
         starts_at: form.starts_at || undefined,
         expires_at: form.expires_at || undefined,
+        target_api_key_ids: form.targetAllUsers ? null : form.selectedKeyIds,
       }
       if (editing) {
         await updateAnnouncement(editing.id, payload)
@@ -102,6 +110,15 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
     try { await updateAnnouncement(id, { is_active: !current }); toast.success(current ? "Deactivated" : "Activated"); setAnnouncements(await getAnnouncements()); router.refresh() } catch (e: any) { toast.error(e.message) }
   }
 
+  function toggleKey(keyId: string) {
+    setForm((f) => ({
+      ...f,
+      selectedKeyIds: f.selectedKeyIds.includes(keyId)
+        ? f.selectedKeyIds.filter((id) => id !== keyId)
+        : [...f.selectedKeyIds, keyId],
+    }))
+  }
+
   const active = announcements.find((a) => a.is_active)
 
   return (
@@ -109,7 +126,12 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
       {active && (
         <div className="hb-card-static p-5" style={{ borderLeft: `3px solid ${TYPE_COLORS[active.type]}` }}>
           <div className="flex items-center justify-between mb-2">
-            <span className="hb-tag text-xs" style={{ background: `${TYPE_COLORS[active.type]}20`, color: TYPE_COLORS[active.type] }}>LIVE</span>
+            <div className="flex items-center gap-2">
+              <span className="hb-tag text-xs" style={{ background: `${TYPE_COLORS[active.type]}20`, color: TYPE_COLORS[active.type] }}>LIVE</span>
+              {active.target_api_key_ids && active.target_api_key_ids.length > 0 && (
+                <span className="hb-tag text-xs" style={{ background: "rgba(247,233,108,0.1)", color: "#f7e96c" }}>Targeted ({active.target_api_key_ids.length} keys)</span>
+              )}
+            </div>
             <span className="text-xs text-[#666]">{MODE_LABELS[active.display_mode]} · {FREQ_LABELS[active.frequency]} · {active.duration === 0 ? "manual dismiss" : `${active.duration}s`}</span>
           </div>
           <p className="text-sm font-semibold text-[#f5f5f5]">{active.title || "Untitled"}</p>
@@ -120,7 +142,7 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-base font-semibold text-[#f5f5f5]">Announcements</h3>
-          <p className="text-sm text-[#666]">Messages shown to all CLI users on startup</p>
+          <p className="text-sm text-[#666]">Messages shown to CLI users on startup</p>
         </div>
         {!showForm && (
           <button onClick={() => setShowForm(true)} className="hb-btn hb-btn-primary text-sm">New Announcement</button>
@@ -146,7 +168,7 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
 
           <div>
             <label className="text-xs text-[#666] uppercase tracking-wide font-medium block mb-1">Message</label>
-            <textarea value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Message shown to all users..." rows={3} className="hb-input w-full resize-none" />
+            <textarea value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} placeholder="Message shown to users..." rows={3} className="hb-input w-full resize-none" />
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -159,7 +181,7 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
               </select>
             </div>
             <div>
-              <label className="text-xs text-[#666] uppercase tracking-wide font-medium block mb-1">Duration (seconds, 0=permanent)</label>
+              <label className="text-xs text-[#666] uppercase tracking-wide font-medium block mb-1">Duration (0=permanent)</label>
               <input type="number" min={0} max={60} value={form.duration} onChange={(e) => setForm({ ...form, duration: parseInt(e.target.value) || 0 })} className="hb-input w-full" />
             </div>
             <div>
@@ -170,6 +192,39 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
                 <option value="always">Every startup</option>
               </select>
             </div>
+          </div>
+
+          {/* Targeting */}
+          <div className="space-y-3">
+            <label className="text-xs text-[#666] uppercase tracking-wide font-medium block">Target Audience</label>
+            <div className="flex items-center gap-4">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="target" checked={form.targetAllUsers} onChange={() => setForm({ ...form, targetAllUsers: true })} />
+                <span className="text-sm text-[#b4b4b4]">All users</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="target" checked={!form.targetAllUsers} onChange={() => setForm({ ...form, targetAllUsers: false })} />
+                <span className="text-sm text-[#b4b4b4]">Specific API keys</span>
+              </label>
+            </div>
+
+            {!form.targetAllUsers && (
+              <div className="border border-[#262626] rounded-lg p-3 max-h-40 overflow-y-auto space-y-1">
+                {allKeys.length === 0 && <p className="text-sm text-[#666]">No active keys found.</p>}
+                {allKeys.map((key) => (
+                  <label key={key.id} className="flex items-center gap-2 cursor-pointer hover:bg-[#1a1a1a] px-2 py-1 rounded">
+                    <input
+                      type="checkbox"
+                      checked={form.selectedKeyIds.includes(key.id)}
+                      onChange={() => toggleKey(key.id)}
+                    />
+                    <span className="text-sm text-[#f5f5f5]">{key.name}</span>
+                    <code className="text-xs text-[#666]">{key.prefix}...</code>
+                    <span className="text-xs text-[#555] ml-auto">{key.email}</span>
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
@@ -185,7 +240,7 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
 
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="rounded" />
+              <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
               <span className="text-sm text-[#b4b4b4]">Activate immediately (deactivates others)</span>
             </label>
           </div>
@@ -203,6 +258,7 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
             <TableRow className="border-[#262626]">
               <TableHead className="text-[#666] font-medium">Title</TableHead>
               <TableHead className="text-[#666] font-medium">Message</TableHead>
+              <TableHead className="text-[#666] font-medium">Target</TableHead>
               <TableHead className="text-[#666] font-medium">Type</TableHead>
               <TableHead className="text-[#666] font-medium">Mode</TableHead>
               <TableHead className="text-[#666] font-medium">Freq</TableHead>
@@ -213,12 +269,17 @@ export function AnnouncementsTab({ initial }: { initial: Announcement[] }) {
           </TableHeader>
           <TableBody>
             {announcements.length === 0 && (
-              <TableRow><TableCell colSpan={8} className="text-center text-[#666] py-8">No announcements yet</TableCell></TableRow>
+              <TableRow><TableCell colSpan={9} className="text-center text-[#666] py-8">No announcements yet</TableCell></TableRow>
             )}
             {announcements.map((a) => (
               <TableRow key={a.id} className="border-[#262626] hover:bg-[#1a1a1a]/50 transition-colors">
                 <TableCell className="font-medium text-[#f5f5f5] text-sm">{a.title || "Untitled"}</TableCell>
-                <TableCell className="text-[#b4b4b4] text-sm max-w-[200px] truncate">{a.message}</TableCell>
+                <TableCell className="text-[#b4b4b4] text-sm max-w-[160px] truncate">{a.message}</TableCell>
+                <TableCell className="text-[#666] text-xs">
+                  {a.target_api_key_ids && a.target_api_key_ids.length > 0
+                    ? `${a.target_api_key_ids.length} keys`
+                    : "Everyone"}
+                </TableCell>
                 <TableCell>
                   <span className="hb-tag text-xs capitalize" style={{ background: `${TYPE_COLORS[a.type]}20`, color: TYPE_COLORS[a.type] }}>{TYPE_LABELS[a.type]}</span>
                 </TableCell>

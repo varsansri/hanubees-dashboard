@@ -162,6 +162,7 @@ export async function createAnnouncement(input: {
   is_active?: boolean
   starts_at?: string
   expires_at?: string
+  target_api_key_ids?: string[] | null
 }) {
   const svc = createServiceClient()
 
@@ -179,6 +180,7 @@ export async function createAnnouncement(input: {
     is_active: input.is_active || false,
     starts_at: input.starts_at || null,
     expires_at: input.expires_at || null,
+    target_api_key_ids: input.target_api_key_ids || null,
   })
   if (error) throw error
   revalidatePath("/admin")
@@ -194,6 +196,7 @@ export async function updateAnnouncement(id: string, input: {
   is_active?: boolean
   starts_at?: string
   expires_at?: string
+  target_api_key_ids?: string[] | null
 }) {
   const svc = createServiceClient()
 
@@ -211,6 +214,7 @@ export async function updateAnnouncement(id: string, input: {
   if (input.is_active !== undefined) updates.is_active = input.is_active
   if (input.starts_at !== undefined) updates.starts_at = input.starts_at || null
   if (input.expires_at !== undefined) updates.expires_at = input.expires_at || null
+  if (input.target_api_key_ids !== undefined) updates.target_api_key_ids = input.target_api_key_ids || null
 
   const { error } = await svc.from("announcements").update(updates).eq("id", id)
   if (error) throw error
@@ -222,4 +226,20 @@ export async function deleteAnnouncement(id: string) {
   const { error } = await svc.from("announcements").delete().eq("id", id)
   if (error) throw error
   revalidatePath("/admin")
+}
+
+export async function getAllApiKeys() {
+  const svc = createServiceClient()
+  const { data, error } = await svc
+    .from("api_keys")
+    .select("id, name, key_prefix, user_id, is_revoked, profiles!inner(email)")
+    .eq("is_revoked", false)
+    .order("created_at", { ascending: false })
+  if (error) throw error
+  return data.map((k: any) => ({
+    id: k.id,
+    name: k.name,
+    prefix: k.key_prefix,
+    email: k.profiles?.email || "unknown",
+  }))
 }

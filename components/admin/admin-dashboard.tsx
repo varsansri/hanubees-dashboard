@@ -24,7 +24,7 @@ export type UserWithKeys = {
 
 export type UsageStat = { user_id: string; api_key_id: string | null; action: string; created_at: string; metadata: Record<string, any> }
 
-export function AdminDashboard({ users, usageStats, currentUserId, keyUsageStats, announcements }: { users: UserWithKeys[]; usageStats: UsageStat[]; currentUserId: string; keyUsageStats: Record<string, KeyUsageEntry>; announcements: any[] }) {
+export function AdminDashboard({ users, usageStats, currentUserId, keyUsageStats, announcements, allApiKeys }: { users: UserWithKeys[]; usageStats: UsageStat[]; currentUserId: string; keyUsageStats: Record<string, KeyUsageEntry>; announcements: any[]; allApiKeys: any[] }) {
   const router = useRouter()
   const [loadingUserId, setLoadingUserId] = useState<string | null>(null)
   const [loadingKeyId, setLoadingKeyId] = useState<string | null>(null)
@@ -112,7 +112,7 @@ export function AdminDashboard({ users, usageStats, currentUserId, keyUsageStats
           </TabsContent>
           <TabsContent value="announcements">
             <div className="hb-card-static p-6">
-              <AnnouncementsTab initial={announcements} />
+              <AnnouncementsTab initial={announcements} allKeys={allApiKeys} />
             </div>
           </TabsContent>
           <TabsContent value="activity">
