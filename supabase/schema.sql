@@ -44,6 +44,22 @@ CREATE TABLE IF NOT EXISTS public.revoked_tokens (
   expires_at TIMESTAMPTZ NOT NULL
 );
 
+-- Announcements table
+CREATE TABLE IF NOT EXISTS public.announcements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title TEXT,
+  message TEXT NOT NULL,
+  type TEXT NOT NULL DEFAULT 'info' CHECK (type IN ('info', 'warning', 'critical')),
+  display_mode TEXT NOT NULL DEFAULT 'popup' CHECK (display_mode IN ('popup', 'banner', 'persistent_banner')),
+  duration INT NOT NULL DEFAULT 4,
+  frequency TEXT NOT NULL DEFAULT 'once' CHECK (frequency IN ('once', 'per_session', 'always')),
+  is_active BOOLEAN NOT NULL DEFAULT false,
+  starts_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Indexes for fast lookups
 CREATE INDEX IF NOT EXISTS idx_api_keys_user_id ON public.api_keys(user_id);
 CREATE INDEX IF NOT EXISTS idx_api_keys_key_hash ON public.api_keys(key_hash);
@@ -52,12 +68,14 @@ CREATE INDEX IF NOT EXISTS idx_usage_logs_api_key_id ON public.usage_logs(api_ke
 CREATE INDEX IF NOT EXISTS idx_usage_logs_created_at ON public.usage_logs(created_at);
 CREATE INDEX IF NOT EXISTS idx_usage_logs_user_action ON public.usage_logs(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_revoked_tokens_jti ON public.revoked_tokens(token_jti);
+CREATE INDEX IF NOT EXISTS idx_announcements_active ON public.announcements(is_active) WHERE is_active = true;
 
 -- Enable RLS
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.api_keys ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.usage_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.revoked_tokens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
 
 -- Profiles policies
 CREATE POLICY "Public profiles are viewable by everyone" ON public.profiles
@@ -92,6 +110,13 @@ CREATE POLICY "Service role can manage revoked tokens" ON public.revoked_tokens
 
 CREATE POLICY "Users can insert own profile" ON public.profiles
   FOR INSERT WITH CHECK (auth.uid() = id);
+
+-- Announcements: public can read active, service role manages
+CREATE POLICY "Public can read active announcements" ON public.announcements
+  FOR SELECT USING (is_active = true);
+
+CREATE POLICY "Service role manages announcements" ON public.announcements
+  FOR ALL USING (true);
 
 -- Note: Profiles are now created by the Next.js app using the service role key.
 -- The old trigger has been removed because it caused 500 errors during signup.

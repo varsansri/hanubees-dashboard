@@ -141,3 +141,85 @@ export async function revokeApiKey(keyId: string) {
   if (error) throw error
   revalidatePath("/admin")
 }
+
+export async function getAnnouncements() {
+  const svc = createServiceClient()
+  const { data, error } = await svc
+    .from("announcements")
+    .select("*")
+    .order("created_at", { ascending: false })
+  if (error) throw error
+  return data
+}
+
+export async function createAnnouncement(input: {
+  title?: string
+  message: string
+  type?: string
+  display_mode?: string
+  duration?: number
+  frequency?: string
+  is_active?: boolean
+  starts_at?: string
+  expires_at?: string
+}) {
+  const svc = createServiceClient()
+
+  if (input.is_active) {
+    await svc.from("announcements").update({ is_active: false, updated_at: new Date().toISOString() }).neq("is_active", false)
+  }
+
+  const { error } = await svc.from("announcements").insert({
+    title: input.title || null,
+    message: input.message,
+    type: input.type || "info",
+    display_mode: input.display_mode || "popup",
+    duration: input.duration ?? 4,
+    frequency: input.frequency || "once",
+    is_active: input.is_active || false,
+    starts_at: input.starts_at || null,
+    expires_at: input.expires_at || null,
+  })
+  if (error) throw error
+  revalidatePath("/admin")
+}
+
+export async function updateAnnouncement(id: string, input: {
+  title?: string
+  message?: string
+  type?: string
+  display_mode?: string
+  duration?: number
+  frequency?: string
+  is_active?: boolean
+  starts_at?: string
+  expires_at?: string
+}) {
+  const svc = createServiceClient()
+
+  if (input.is_active) {
+    await svc.from("announcements").update({ is_active: false, updated_at: new Date().toISOString() }).neq("is_active", false)
+  }
+
+  const updates: Record<string, any> = { updated_at: new Date().toISOString() }
+  if (input.title !== undefined) updates.title = input.title || null
+  if (input.message !== undefined) updates.message = input.message
+  if (input.type !== undefined) updates.type = input.type
+  if (input.display_mode !== undefined) updates.display_mode = input.display_mode
+  if (input.duration !== undefined) updates.duration = input.duration
+  if (input.frequency !== undefined) updates.frequency = input.frequency
+  if (input.is_active !== undefined) updates.is_active = input.is_active
+  if (input.starts_at !== undefined) updates.starts_at = input.starts_at || null
+  if (input.expires_at !== undefined) updates.expires_at = input.expires_at || null
+
+  const { error } = await svc.from("announcements").update(updates).eq("id", id)
+  if (error) throw error
+  revalidatePath("/admin")
+}
+
+export async function deleteAnnouncement(id: string) {
+  const svc = createServiceClient()
+  const { error } = await svc.from("announcements").delete().eq("id", id)
+  if (error) throw error
+  revalidatePath("/admin")
+}

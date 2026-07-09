@@ -9,6 +9,7 @@ import { UsersTable } from "./users-table"
 import { KeysTable, KeyUsageEntry } from "./keys-table"
 import { ActivityChart } from "./activity-chart"
 import { KeyUsageTab } from "./key-usage-tab"
+import { AnnouncementsTab } from "./announcements-tab"
 
 export type UserWithKeys = {
   id: string
@@ -23,7 +24,7 @@ export type UserWithKeys = {
 
 export type UsageStat = { user_id: string; api_key_id: string | null; action: string; created_at: string; metadata: Record<string, any> }
 
-export function AdminDashboard({ users, usageStats, currentUserId, keyUsageStats }: { users: UserWithKeys[]; usageStats: UsageStat[]; currentUserId: string; keyUsageStats: Record<string, KeyUsageEntry> }) {
+export function AdminDashboard({ users, usageStats, currentUserId, keyUsageStats, announcements }: { users: UserWithKeys[]; usageStats: UsageStat[]; currentUserId: string; keyUsageStats: Record<string, KeyUsageEntry>; announcements: any[] }) {
   const router = useRouter()
   const [loadingUserId, setLoadingUserId] = useState<string | null>(null)
   const [loadingKeyId, setLoadingKeyId] = useState<string | null>(null)
@@ -88,6 +89,7 @@ export function AdminDashboard({ users, usageStats, currentUserId, keyUsageStats
             <TabsTrigger value="users" className="rounded-lg px-4 py-1.5 text-sm text-[#b4b4b4] data-[state=active]:bg-[#f7e96c] data-[state=active]:text-[#1a1a1a] transition-all">Users</TabsTrigger>
             <TabsTrigger value="keys" className="rounded-lg px-4 py-1.5 text-sm text-[#b4b4b4] data-[state=active]:bg-[#f7e96c] data-[state=active]:text-[#1a1a1a] transition-all">API Keys</TabsTrigger>
             <TabsTrigger value="key-usage" className="rounded-lg px-4 py-1.5 text-sm text-[#b4b4b4] data-[state=active]:bg-[#f7e96c] data-[state=active]:text-[#1a1a1a] transition-all">Key Usage</TabsTrigger>
+            <TabsTrigger value="announcements" className="rounded-lg px-4 py-1.5 text-sm text-[#b4b4b4] data-[state=active]:bg-[#f7e96c] data-[state=active]:text-[#1a1a1a] transition-all">Announce</TabsTrigger>
             <TabsTrigger value="activity" className="rounded-lg px-4 py-1.5 text-sm text-[#b4b4b4] data-[state=active]:bg-[#f7e96c] data-[state=active]:text-[#1a1a1a] transition-all">Activity</TabsTrigger>
           </TabsList>
 
@@ -107,6 +109,11 @@ export function AdminDashboard({ users, usageStats, currentUserId, keyUsageStats
           </TabsContent>
           <TabsContent value="key-usage">
             <KeyUsageTab keys={allKeysMeta} keyUsageStats={keyUsageStats} />
+          </TabsContent>
+          <TabsContent value="announcements">
+            <div className="hb-card-static p-6">
+              <AnnouncementsTab initial={announcements} />
+            </div>
           </TabsContent>
           <TabsContent value="activity">
             <div className="hb-card-static p-6">
