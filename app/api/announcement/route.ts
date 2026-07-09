@@ -14,8 +14,6 @@ export async function GET(request: Request) {
     .from("announcements")
     .select("id, title, message, type, display_mode, duration, frequency, target_api_key_ids")
     .eq("is_active", true)
-    .or(`starts_at.is.null,starts_at.lte.${now}`)
-    .or(`expires_at.is.null,expires_at.gte.${now}`)
     .maybeSingle()
 
   if (error || !data) {
